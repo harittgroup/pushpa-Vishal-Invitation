@@ -101,3 +101,4 @@ footer{padding-bottom:130px}
 .fit-note:empty{display:none}
 
 #preview{max-width:470px;margin:0 auto}.preview-mat{padding:34px}
+.preview-mat{background:linear-gradient(#f3e8d2,#eadbbd)!important}

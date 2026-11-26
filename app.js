@@ -38,7 +38,7 @@ function write(text,x,baseline,width,size,st,kind){if(!text)return;
  const layer=document.createElement('canvas');layer.width=W*S;layer.height=H*S;const lc=layer.getContext('2d');lc.scale(S,S);lc.textBaseline='alphabetic';let metrics;
  // Fit visible ink bounds, including Devanagari vowel marks, within each ruled line.
  for(let n=0;n<4;n++){lc.font=`${size}px ${fontFor(text)}`;metrics=lc.measureText(text);const extent=Math.max(metrics.width,metrics.actualBoundingBoxRight+Math.max(0,metrics.actualBoundingBoxLeft));if(extent<=width)break;size*=width/extent*.985;}
- lc.font=`${size}px ${fontFor(text)}`;metrics=lc.measureText(text);const inkWidth=Math.max(metrics.width,metrics.actualBoundingBoxRight+Math.max(0,metrics.actualBoundingBoxLeft));const rule={name:464.5,address1:498.5,address2:531}[kind];if(rule)baseline=Math.min(baseline,rule-3-metrics.actualBoundingBoxDescent);const top=baseline-metrics.actualBoundingBoxAscent,bottom=baseline+metrics.actualBoundingBoxDescent;
+ lc.font=`${size}px ${fontFor(text)}`;metrics=lc.measureText(text);const inkWidth=Math.max(metrics.width,metrics.actualBoundingBoxRight+Math.max(0,metrics.actualBoundingBoxLeft));const rule={name:374,address1:402,address2:428}[kind];if(rule)baseline=Math.min(baseline,rule-3-metrics.actualBoundingBoxDescent);const top=baseline-metrics.actualBoundingBoxAscent,bottom=baseline+metrics.actualBoundingBoxDescent;
  const base=st.ink==='red'?'#981c26':'#4c1522';lc.fillStyle=base;if(st.natural&&kind!=='family')drawNatural(lc,text,x+Math.max(0,metrics.actualBoundingBoxLeft),baseline,size,fontFor(text),width);else lc.fillText(text,x+Math.max(0,metrics.actualBoundingBoxLeft),baseline);
  if(st.glitter){lc.globalCompositeOperation='source-atop';const g=lc.createLinearGradient(0,top,0,bottom);g.addColorStop(0,st.ink==='red'?'#b93136':'#6b2231');g.addColorStop(.40,base);g.addColorStop(.48,st.ink==='red'?'#c55b48':'#8d4043');g.addColorStop(.56,base);g.addColorStop(1,st.ink==='red'?'#ae2629':'#591b2c');lc.fillStyle=g;lc.fillRect(x-1,top-1,width+3,bottom-top+3);
  const rnd=random(1739+Math.round(x*baseline));for(let i=0;i<width*(bottom-top)*1.2;i++){const px=x+rnd()*width,py=top+rnd()*(bottom-top);lc.fillStyle=i%12===0?'#fff0be':i%3===0?'#c99665':'#f3c49b';lc.globalAlpha=i%12===0?.86:.40;const r=i%12===0?.48:.24;lc.fillRect(px,py,r,r);}lc.globalAlpha=1;lc.globalCompositeOperation='source-over';}
@@ -47,10 +47,10 @@ function write(text,x,baseline,width,size,st,kind){if(!text)return;
 function render(){if(!ready)return;const st=state();lastMetrics=[];oc.clearRect(0,0,overlay.width,overlay.height);
  // Coordinates measured from the uploaded, unmodified 763 x 515 point PDF.
  // Baselines sit above all three printed rules; room is reserved for descenders.
- const hindi=/[\u0900-\u097f]/.test(st.name);write(st.name,282,459,205,hindi?20:25,st,'name');
- write(st.address1,284,493,203,/[\u0900-\u097f]/.test(st.address1)?18:23,st,'address1');
- write(st.address2,240,526,245,/[\u0900-\u097f]/.test(st.address2)?18:23,st,'address2');
- if(st.family&&st.name)write(st.language==='hi'?'(सपरिवार)':'(With family)',282,428,120,st.language==='hi'?13:16,st,'family');
+ const hindi=/[\u0900-\u097f]/.test(st.name);write(st.name,134,370,300,hindi?20:25,st,'name');
+ write(st.address1,74,398,360,/[\u0900-\u097f]/.test(st.address1)?18:23,st,'address1');
+ write(st.address2,74,424,360,/[\u0900-\u097f]/.test(st.address2)?18:23,st,'address2');
+ if(st.family&&st.name)write(st.language==='hi'?'(सपरिवार)':'(With family)',134,340,140,st.language==='hi'?12:14,st,'family');
  ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);ctx.drawImage(overlay,0,0);
  
  const small=lastMetrics.some(m=>m.size<11);$('#fit-note').textContent=small?'यह विवरण बहुत लंबा है; अच्छी readability के लिए छोटा करें।':'';
@@ -181,25 +181,11 @@ form.addEventListener('change',()=>{const en=state().language==='en';$('#guest-n
 $('#example').addEventListener('click',()=>{const en=state().language==='en';$('#guest-name').value=en?'Rajesh Sharma Ji':'राजेश शर्मा जी';$('#address1').value=en?'24, Shastri Nagar':'24, शास्त्री नगर';$('#address2').value=en?'Jaipur, Rajasthan':'जयपुर, राजस्थान';$('#family').checked=true;showError('');render()});
 $('#next').addEventListener('click',()=>{if(busy)return;['guest-name','address1','address2'].forEach(id=>$('#'+id).value='');$('#family').checked=false;showError('');$('#status').textContent='अगले मेहमान का नाम भरें।';render();$('#guest-name').focus()});
 function addLink(doc,page,rect,url){const L=PDFLib,ctx=doc.context;const a=ctx.obj({Type:'Annot',Subtype:'Link',Rect:rect,Border:[0,0,0],A:{Type:'Action',S:'URI',URI:L.PDFString.of(url)}});const ref=ctx.register(a);const k=L.PDFName.of('Annots');let arr=page.node.lookup(k);if(!arr){arr=ctx.obj([]);page.node.set(k,arr)}arr.push(ref)}
-const MAT=46;let matCache={};
-function makeMat(w,h){const key=w+'x'+h;if(matCache[key])return matCache[key];const k=3,mw=w+2*MAT,mh=h+2*MAT,c=document.createElement('canvas');c.width=mw*k;c.height=mh*k;const g=c.getContext('2d');g.scale(k,k);
- const r=g.createRadialGradient(mw/2,mh/2,0,mw/2,mh/2,Math.hypot(mw,mh)/2);r.addColorStop(0,'#6d1a2c');r.addColorStop(1,'#3d0a16');g.fillStyle=r;g.fillRect(0,0,mw,mh);
- // fine damask-style diamond lattice
- g.save();g.globalAlpha=.07;g.strokeStyle='#e7c46f';g.lineWidth=.5;for(let x=-mh;x<mw+mh;x+=14){g.beginPath();g.moveTo(x,0);g.lineTo(x+mh,mh);g.stroke();g.beginPath();g.moveTo(x,mh);g.lineTo(x+mh,0);g.stroke()}g.restore();
- const gold=g.createLinearGradient(0,0,mw,mh);gold.addColorStop(0,'#8f6a26');gold.addColorStop(.3,'#e9cd85');gold.addColorStop(.5,'#b98f3e');gold.addColorStop(.75,'#f2dc9c');gold.addColorStop(1,'#8f6a26');
- g.strokeStyle=gold;g.lineWidth=2;g.strokeRect(2,2,mw-4,mh-4);g.lineWidth=.8;g.strokeRect(7,7,mw-14,mh-14);g.globalAlpha=.7;g.strokeRect(12,12,mw-24,mh-24);g.globalAlpha=1;
- // corner ornaments: quarter arcs with a diamond
- const orn=(x,y,sx,sy)=>{g.save();g.translate(x,y);g.scale(sx,sy);g.strokeStyle=gold;g.fillStyle=gold;g.lineWidth=1.1;g.beginPath();g.arc(0,0,22,0,Math.PI/2);g.stroke();g.beginPath();g.arc(0,0,16,0,Math.PI/2);g.stroke();g.beginPath();g.moveTo(26,0);g.lineTo(30,4);g.lineTo(26,8);g.lineTo(22,4);g.closePath();g.fill();g.beginPath();g.moveTo(0,26);g.lineTo(4,30);g.lineTo(8,26);g.lineTo(4,22);g.closePath();g.fill();g.beginPath();g.arc(0,0,3,0,Math.PI*2);g.fill();g.restore()};
- orn(12,12,1,1);orn(mw-12,12,-1,1);orn(12,mh-12,1,-1);orn(mw-12,mh-12,-1,-1);
- // gold foil frame hugging the card, plus soft card shadow
- g.save();g.shadowColor='rgba(15,0,4,.65)';g.shadowBlur=16;g.shadowOffsetY=5;g.fillStyle='#fff';g.fillRect(MAT,MAT,w,h);g.restore();
- g.strokeStyle=gold;g.lineWidth=1.6;g.strokeRect(MAT-3,MAT-3,w+6,h+6);g.lineWidth=.6;g.strokeRect(MAT-6,MAT-6,w+12,h+12);
- return matCache[key]=fetch(c.toDataURL('image/jpeg',.93)).then(x=>x.arrayBuffer())}
 async function buildPdf(pngData){const L=PDFLib;const doc=await L.PDFDocument.create();doc.setTitle('Pushpa & Vishal Wedding Invitation');
- const cards=[{src:pngData,w:W,h:H}];for(const p of pageImgs)cards.push({src:p.buf,w:p.w,h:p.h});
- for(let n=0;n<cards.length;n++){const c=cards[n],mat=await doc.embedJpg(await makeMat(c.w,c.h)),pg=doc.addPage([c.w+2*MAT,c.h+2*MAT]);pg.drawImage(mat,{x:0,y:0,width:c.w+2*MAT,height:c.h+2*MAT});
-  if(n===0){pg.drawImage(await doc.embedPng(await fetch(image.src).then(r=>r.arrayBuffer())),{x:MAT,y:MAT,width:W,height:H});pg.drawImage(await doc.embedPng(pngData),{x:MAT,y:MAT,width:W,height:H})}
-  else pg.drawImage(await doc.embedPng(c.src),{x:MAT,y:MAT,width:c.w,height:c.h})}
+ const first=await doc.embedPng(await fetch(image.src).then(r=>r.arrayBuffer())),ov=await doc.embedPng(pngData);
+ let pg=doc.addPage([W,H]);pg.drawImage(first,{x:0,y:0,width:W,height:H});pg.drawImage(ov,{x:0,y:0,width:W,height:H});
+ addLink(doc,pg,[449,566,470,595],'https://developers.haritt.com/');
+ for(const p of pageImgs){const im=await doc.embedPng(p.buf);pg=doc.addPage([p.w,p.h]);pg.drawImage(im,{x:0,y:0,width:p.w,height:p.h})}
  return doc.save()}
 function releasePdf(){if(prepared){URL.revokeObjectURL(prepared.url);URL.revokeObjectURL(prepared.downloadUrl)}prepared=null;$('#download').removeAttribute('href');$('#download').setAttribute('aria-disabled','true');$('#download').classList.add('disabled');$('#open-pdf').hidden=true;$('#save-pdf').hidden=true;$('#save-pdf').removeAttribute('href');}
 function queuePdf(st){const key=JSON.stringify(st);if(key===lastKey)return;lastKey=key;const current=++revision;clearTimeout(prepareTimer);releasePdf();showError('');if(!st.name){$('#status').textContent='नाम भरकर शुरू करें।';return}$('#status').textContent='आपकी PDF तैयार हो रही है…';const pngData=overlay.toDataURL('image/png');prepareTimer=setTimeout(async()=>{try{const bytes=await buildPdf(pngData);if(current!==revision)return;const blob=new Blob([bytes],{type:'application/pdf'});prepared={bytes,blob,url:URL.createObjectURL(blob),downloadUrl:URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'})),filename:filename(st.name)};$('#download').href=prepared.downloadUrl;$('#download').download=prepared.filename;$('#download').setAttribute('aria-disabled','false');$('#download').classList.remove('disabled');$('#open-pdf').href=prepared.url;$('#open-pdf').hidden=false;$('#save-pdf').href=prepared.downloadUrl;$('#save-pdf').download=prepared.filename;$('#save-pdf').hidden=false;$('#status').textContent='PDF तैयार है · डाउनलोड करें';}catch(err){if(current!==revision)return;showError('PDF तैयार नहीं हो सकी। “फिर प्रयास करें” दबाएँ।');$('#status').textContent='';$('#retry-pdf').hidden=false;console.error(err)}},350)}
@@ -210,7 +196,7 @@ $('#retry-pdf').addEventListener('click',()=>{$('#retry-pdf').hidden=true;lastKe
 $('#save-pdf').addEventListener('click',e=>{if(!prepared){e.preventDefault();return}$('#status').textContent='डाउनलोड शुरू हो गया। Downloads folder में देखें।'});
 window.addEventListener('pagehide',()=>{if(prepared){URL.revokeObjectURL(prepared.url);URL.revokeObjectURL(prepared.downloadUrl)}});
 $('#zoom').addEventListener('click',()=>{if(!ready)return;$('#large-preview').src=canvas.toDataURL('image/png');$('#full-preview').showModal()});$('#close-zoom').addEventListener('click',()=>$('#full-preview').close());
-async function init(){try{await Promise.all([document.fonts.load('20px Kalam','सपरिवार राजेश शर्मा'),document.fonts.load('20px KalamLatin','Rajesh Sharma'),document.fonts.load('24px Caveat','Rajesh Sharma'),new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src='first-page.png'}),Promise.all(['page-2.png','page-3.png'].map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error('Invitation unavailable');return r.arrayBuffer()}))).then(bs=>{pageImgs=bs.map((buf,i)=>({buf,w:446.4,h:568.8}))})
+async function init(){try{await Promise.all([document.fonts.load('20px Kalam','सपरिवार राजेश शर्मा'),document.fonts.load('20px KalamLatin','Rajesh Sharma'),document.fonts.load('24px Caveat','Rajesh Sharma'),new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src='first-page.png'}),Promise.all(['page-2.png','page-3.png'].map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error('Invitation unavailable');return r.arrayBuffer()}))).then(bs=>{pageImgs=bs.map((buf,i)=>({buf,w:504,h:648}))})
 ]);if(!window.PDFLib)throw new Error('PDF engine unavailable');ready=true;$('#loading').hidden=true;$('#status').textContent='तैयार है · नाम भरकर शुरू करें';render()}catch(err){$('#loading').textContent='कार्ड लोड नहीं हुआ। पेज refresh करें।';showError('Invitation लोड नहीं हो सका। कृपया पेज refresh करें।');console.error(err)}}
 init();
 })();
