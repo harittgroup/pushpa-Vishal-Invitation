@@ -1,0 +1,37 @@
+name: Publish Invitation
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+      - name: Check application JavaScript
+        run: node --check app.js
+      - name: Prepare website files
+        run: |
+          mkdir _site
+          cp index.html style.css app.js pdf-lib.min.js pdf-lib-LICENSE.txt first-page.png page-2.png page-3.png preview-card.jpg CNAME .nojekyll _site/
+          cp -R fonts art _site/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
