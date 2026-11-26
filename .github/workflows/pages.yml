@@ -30,7 +30,7 @@ jobs:
       - name: Prepare website files
         run: |
           mkdir _site
-          cp index.html style.css app.js pdf-lib.min.js pdf-lib-LICENSE.txt first-page.png page-2.png page-3.png preview-card.jpg CNAME .nojekyll _site/
+          cp index.html style.css app.js pdf-lib.min.js pdf-lib-LICENSE.txt first-page.png invitation.pdf preview-card.jpg CNAME .nojekyll _site/
           cp -R fonts art _site/
       - uses: actions/upload-pages-artifact@v4
         with:
