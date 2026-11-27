@@ -181,12 +181,32 @@ form.addEventListener('change',()=>{const en=state().language==='en';$('#guest-n
 $('#example').addEventListener('click',()=>{const en=state().language==='en';$('#guest-name').value=en?'Rajesh Sharma Ji':'राजेश शर्मा जी';$('#address1').value=en?'24, Shastri Nagar':'24, शास्त्री नगर';$('#address2').value=en?'Jaipur, Rajasthan':'जयपुर, राजस्थान';$('#family').checked=true;showError('');render()});
 $('#next').addEventListener('click',()=>{if(busy)return;['guest-name','address1','address2'].forEach(id=>$('#'+id).value='');$('#family').checked=false;showError('');$('#status').textContent='अगले मेहमान का नाम भरें।';render();$('#guest-name').focus()});
 function addLink(doc,page,rect,url){const L=PDFLib,ctx=doc.context;const a=ctx.obj({Type:'Annot',Subtype:'Link',Rect:rect,Border:[0,0,0],A:{Type:'Action',S:'URI',URI:L.PDFString.of(url)}});const ref=ctx.register(a);const k=L.PDFName.of('Annots');let arr=page.node.lookup(k);if(!arr){arr=ctx.obj([]);page.node.set(k,arr)}arr.push(ref)}
-async function buildPdf(pngData){const L=PDFLib;const doc=await L.PDFDocument.load(pageImgs.slice(0));doc.setTitle('Pushpa & Vishal Wedding Invitation');
- const ov=await doc.embedPng(pngData),pg=doc.getPage(0);pg.drawImage(ov,{x:0,y:0,width:W,height:H});
+function capturePdfInk(){
+ const {width,height}=overlay;
+ const pixels=oc.getImageData(0,0,width,height).data;
+ let left=width,top=height,right=-1,bottom=-1;
+ for(let y=0;y<height;y++){
+  let first=0,last=width-1;
+  const row=y*width*4+3;
+  while(first<width && pixels[row+first*4]===0)first++;
+  if(first===width)continue;
+  while(pixels[row+last*4]===0)last--;
+  left=Math.min(left,first);right=Math.max(right,last);
+  top=Math.min(top,y);bottom=y;
+ }
+ if(right<0)return null;
+ const crop=document.createElement('canvas');
+ crop.width=right-left+1;crop.height=bottom-top+1;
+ crop.getContext('2d').drawImage(overlay,-left,-top);
+ return {png:crop.toDataURL('image/png'),position:{x:left/S,y:H-(bottom+1)/S,width:crop.width/S,height:crop.height/S}};
+}
+async function buildPdf(ink){const L=PDFLib;const doc=await L.PDFDocument.load(pageImgs.slice(0));doc.setTitle('Pushpa & Vishal Wedding Invitation');
+ const pg=doc.getPage(0);
+ if(ink)pg.drawImage(await doc.embedPng(ink.png),ink.position);
  addLink(doc,pg,[452,560,473,588],'https://developers.haritt.com/');
  return doc.save()}
 function releasePdf(){if(prepared){URL.revokeObjectURL(prepared.url);URL.revokeObjectURL(prepared.downloadUrl)}prepared=null;$('#download').removeAttribute('href');$('#download').setAttribute('aria-disabled','true');$('#download').classList.add('disabled');$('#open-pdf').hidden=true;$('#save-pdf').hidden=true;$('#save-pdf').removeAttribute('href');}
-function queuePdf(st){const key=JSON.stringify(st);if(key===lastKey)return;lastKey=key;const current=++revision;clearTimeout(prepareTimer);releasePdf();showError('');if(!st.name){$('#status').textContent='नाम भरकर शुरू करें।';return}$('#status').textContent='आपकी PDF तैयार हो रही है…';const pngData=overlay.toDataURL('image/png');prepareTimer=setTimeout(async()=>{try{const bytes=await buildPdf(pngData);if(current!==revision)return;const blob=new Blob([bytes],{type:'application/pdf'});prepared={bytes,blob,url:URL.createObjectURL(blob),downloadUrl:URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'})),filename:filename(st.name)};$('#download').href=prepared.downloadUrl;$('#download').download=prepared.filename;$('#download').setAttribute('aria-disabled','false');$('#download').classList.remove('disabled');$('#open-pdf').href=prepared.url;$('#open-pdf').hidden=false;$('#save-pdf').href=prepared.downloadUrl;$('#save-pdf').download=prepared.filename;$('#save-pdf').hidden=false;$('#status').textContent='PDF तैयार है · डाउनलोड करें';}catch(err){if(current!==revision)return;showError('PDF तैयार नहीं हो सकी। “फिर प्रयास करें” दबाएँ।');$('#status').textContent='';$('#retry-pdf').hidden=false;console.error(err)}},350)}
+function queuePdf(st){const key=JSON.stringify(st);if(key===lastKey)return;lastKey=key;const current=++revision;clearTimeout(prepareTimer);releasePdf();showError('');if(!st.name){$('#status').textContent='नाम भरकर शुरू करें।';return}$('#status').textContent='आपकी PDF तैयार हो रही है…';prepareTimer=setTimeout(async()=>{try{const bytes=await buildPdf(capturePdfInk());if(current!==revision)return;const blob=new Blob([bytes],{type:'application/pdf'});prepared={bytes,blob,url:URL.createObjectURL(blob),downloadUrl:URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'})),filename:filename(st.name)};$('#download').href=prepared.downloadUrl;$('#download').download=prepared.filename;$('#download').setAttribute('aria-disabled','false');$('#download').classList.remove('disabled');$('#open-pdf').href=prepared.url;$('#open-pdf').hidden=false;$('#save-pdf').href=prepared.downloadUrl;$('#save-pdf').download=prepared.filename;$('#save-pdf').hidden=false;$('#status').textContent='PDF तैयार है · डाउनलोड करें';}catch(err){if(current!==revision)return;showError('PDF तैयार नहीं हो सकी। “फिर प्रयास करें” दबाएँ।');$('#status').textContent='';$('#retry-pdf').hidden=false;console.error(err)}},350)}
 async function saveOnPc(pdf){try{const handle=await window.showSaveFilePicker({suggestedName:pdf.filename,types:[{description:'PDF invitation',accept:{'application/pdf':['.pdf']}}]});const writer=await handle.createWritable();await writer.write(pdf.blob);await writer.close();$('#status').textContent='PDF सेव हो गई।';showError('');}catch(err){if(err.name==='AbortError'){$('#status').textContent='डाउनलोड रद्द हुआ। दोबारा दबाएँ।';return}showError('');$('#save-pdf').hidden=false;$('#save-pdf').href=pdf.downloadUrl;$('#save-pdf').download=pdf.filename;$('#save-pdf').click();console.info('Save picker unavailable; using file download',err.name)}}
 $('#download').addEventListener('click',e=>{if(!prepared){e.preventDefault();if(!state().name){showError('कृपया नाम भरें।');$('#guest-name').focus()}else $('#status').textContent='PDF तैयार हो रही है, एक पल रुकें।';return}if(typeof window.showSaveFilePicker==='function'){e.preventDefault();saveOnPc(prepared)}else{$('#status').textContent='डाउनलोड शुरू हो गया। Downloads folder में देखें।'}});
 form.addEventListener('submit',e=>{e.preventDefault();$('#download').click()});
